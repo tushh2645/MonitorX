@@ -1,0 +1,315 @@
+.api-management {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  animation: apiFadeIn 0.4s ease;
+}
+
+@keyframes apiFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.api-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.api-page-header h2 {
+  font-size: 23px;
+  margin-bottom: 7px;
+}
+
+.api-page-header p,
+.api-card-heading p {
+  color: #8994a8;
+  font-size: 13px;
+}
+
+.api-refresh-button,
+.api-add-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 17px;
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.api-refresh-button:hover,
+.api-add-button:hover {
+  background: #1d4ed8;
+}
+
+.api-message {
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.success-message {
+  color: #4ade80;
+  background: #123222;
+  border: 1px solid #166534;
+}
+
+.error-message {
+  color: #fca5a5;
+  background: #351b20;
+  border: 1px solid #7f1d1d;
+}
+
+.api-form-card,
+.api-list-card {
+  background: #111827;
+  border: 1px solid #263247;
+  border-radius: 13px;
+  padding: 24px;
+}
+
+.api-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 24px;
+}
+
+.api-heading-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.api-card-heading h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.api-form {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 0.7fr auto;
+  gap: 15px;
+  align-items: end;
+}
+
+.api-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.api-form-group label {
+  font-size: 12px;
+  color: #aab4c5;
+  font-weight: 600;
+}
+
+.api-form-group input,
+.api-form-group select {
+  width: 100%;
+  height: 43px;
+  padding: 0 12px;
+  background: #0b1220;
+  border: 1px solid #344156;
+  border-radius: 7px;
+  outline: none;
+  color: #e5e7eb;
+  font-size: 12px;
+}
+
+.api-form-group input:focus,
+.api-form-group select:focus {
+  border-color: #3b82f6;
+}
+
+.api-form-group input::placeholder {
+  color: #64748b;
+}
+
+.api-add-button {
+  height: 43px;
+  white-space: nowrap;
+}
+
+.api-add-button:disabled,
+.api-check-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.api-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.api-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 650px;
+}
+
+.api-table th {
+  padding: 15px 12px;
+  color: #8994a8;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  border-bottom: 1px solid #263247;
+}
+
+.api-table td {
+  padding: 17px 12px;
+  border-bottom: 1px solid #263247;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.api-table tbody tr:hover {
+  background: #172033;
+}
+
+.api-name-cell {
+  color: #f1f5f9 !important;
+  font-weight: 600;
+}
+
+.api-url-cell {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-method-badge {
+  background: #172554;
+  color: #93c5fd;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.api-status-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.api-status-up {
+  color: #4ade80;
+  background: #123222;
+}
+
+.api-status-down {
+  color: #f87171;
+  background: #3b1c23;
+}
+
+.api-status-timeout {
+  color: #fb923c;
+  background: #422719;
+}
+
+.api-status-error {
+  color: #c084fc;
+  background: #321d49;
+}
+
+.api-status-pending {
+  color: #94a3b8;
+  background: #273449;
+}
+
+.api-action-buttons {
+  display: flex;
+  gap: 9px;
+}
+
+.api-check-button,
+.api-delete-button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.api-check-button {
+  color: #4ade80;
+  background: #123222;
+}
+
+.api-check-button:hover {
+  background: #166534;
+}
+
+.api-delete-button {
+  color: #f87171;
+  background: #3b1c23;
+}
+
+.api-delete-button:hover {
+  background: #7f1d1d;
+}
+
+.api-empty-state {
+  text-align: center !important;
+  padding: 35px !important;
+  color: #8994a8 !important;
+}
+
+.api-spinner {
+  animation: apiSpin 1s linear infinite;
+}
+
+@keyframes apiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1000px) {
+  .api-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .api-form {
+    grid-template-columns: 1fr;
+  }
+
+  .api-form-card,
+  .api-list-card {
+    padding: 17px;
+  }
+
+  .api-page-header {
+    align-items: flex-start;
+  }
+}

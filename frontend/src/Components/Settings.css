@@ -1,0 +1,143 @@
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 0 30px;
+  color: #e2e8f0;
+}
+
+.settings-intro,
+.settings-card {
+  background: #151d2d;
+  border: 1px solid #263247;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.settings-intro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.settings-intro > svg {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.13);
+  padding: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.settings-intro h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  color: #f8fafc;
+}
+
+.settings-intro p,
+.settings-card p {
+  margin: 5px 0 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.settings-card h3 {
+  margin: 0 0 18px;
+  color: #f1f5f9;
+  font-size: 16px;
+}
+
+.settings-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid #263247;
+}
+
+.settings-option:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.settings-option strong {
+  color: #e2e8f0;
+  font-size: 14px;
+}
+
+.settings-option input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.settings-option select {
+  min-width: 140px;
+  padding: 10px 12px;
+  color: #e2e8f0;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  outline: none;
+  cursor: pointer;
+}
+
+.settings-option select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-card > svg {
+  color: #60a5fa;
+  margin-bottom: 12px;
+}
+
+.settings-card button,
+.settings-page > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 17px;
+  color: #fff;
+  background: #2563eb;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.settings-card button:hover,
+.settings-page > button:hover {
+  background: #1d4ed8;
+}
+
+.settings-card button {
+  background: #334155;
+}
+
+.settings-card button:hover {
+  background: #475569;
+}
+
+.settings-page > button {
+  width: fit-content;
+}
+
+@media (max-width: 600px) {
+  .settings-intro,
+  .settings-card {
+    padding: 18px;
+  }
+
+  .settings-option {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

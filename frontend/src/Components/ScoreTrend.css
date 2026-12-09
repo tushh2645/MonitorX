@@ -1,0 +1,252 @@
+.score-trend-container {
+  width: 100%;
+  padding: 10px 0 30px;
+  color: #f1f5f9;
+}
+
+.score-trend-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.score-trend-header h2 {
+  font-size: 25px;
+  margin-bottom: 7px;
+}
+
+.score-trend-header p {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.score-trend-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.score-trend-refresh:hover {
+  background: #334155;
+}
+
+.score-trend-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.trend-summary-card {
+  padding: 22px;
+  border: 1px solid #263449;
+  border-radius: 13px;
+  background: #111827;
+  min-width: 0;
+}
+
+.trend-summary-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  margin-bottom: 17px;
+}
+
+.health-summary .trend-summary-icon {
+  background: rgba(34, 197, 94, 0.13);
+  color: #22c55e;
+}
+
+.risk-summary .trend-summary-icon {
+  background: rgba(239, 68, 68, 0.13);
+  color: #ef4444;
+}
+
+.records-summary .trend-summary-icon {
+  background: rgba(59, 130, 246, 0.13);
+  color: #60a5fa;
+}
+
+.trend-summary-card > p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.trend-summary-card h2 {
+  font-size: 34px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.trend-summary-card h2 span {
+  color: #64748b;
+  font-size: 15px;
+  margin-left: 5px;
+}
+
+.trend-change {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.health-summary .trend-change {
+  color: #22c55e;
+}
+
+.risk-summary .trend-change {
+  color: #f87171;
+}
+
+.trend-chart-card {
+  padding: 24px;
+  margin-bottom: 22px;
+  border: 1px solid #263449;
+  border-radius: 13px;
+  background: #111827;
+  overflow: hidden;
+}
+
+.trend-chart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.trend-chart-heading h3 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.trend-chart-heading p {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.health-chart-label,
+.risk-chart-label {
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.health-chart-label {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.risk-chart-label {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.score-trend-loading,
+.score-trend-empty {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.score-trend-empty h3 {
+  color: #f1f5f9;
+}
+
+.score-trend-error {
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+@media (max-width: 900px) {
+  .score-trend-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .score-trend-header {
+    align-items: flex-start;
+    gap: 15px;
+    flex-direction: column;
+  }
+
+  .score-trend-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-chart-card {
+    padding: 15px 10px;
+  }
+
+  .trend-chart-heading {
+    align-items: flex-start;
+    gap: 10px;
+    flex-direction: column;
+  }
+}
+
+.trend-summary-card h2 {
+    color: #ffffff !important;
+}
+
+.trend-summary-card h2 span {
+    color: #ffffff !important;
+}
+
+.score-trend-refresh:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.score-trend-refresh.refreshing {
+  pointer-events: none;
+}
+
+.refresh-spin {
+  animation: scoreRefreshSpin 1s linear infinite;
+}
+
+@keyframes scoreRefreshSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.score-trend-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  margin: 12px 0;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.1);
+  color: #4ade80;
+  font-size: 13px;
+}
