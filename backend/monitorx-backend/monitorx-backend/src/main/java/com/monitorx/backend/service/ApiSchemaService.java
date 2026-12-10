@@ -117,13 +117,16 @@ public class ApiSchemaService {
                 .findByIdAndOwnerId(apiId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
-                                "API not found or access denied."));
+                                "API not found or access denied."
+                        )
+                );
 
         AppUser owner = api.getOwner();
 
         if (owner == null) {
             throw new IllegalStateException(
-                    "API does not have an assigned owner.");
+                    "API does not have an assigned owner."
+            );
         }
 
         JsonNode response;
@@ -136,7 +139,8 @@ public class ApiSchemaService {
 
             if (!expectedUrl.equalsIgnoreCase(api.getUrl())) {
                 throw new IllegalArgumentException(
-                        "Invalid Schema Demo API configuration.");
+                        "Invalid Schema Demo API configuration."
+                );
             }
 
             response = objectMapper.valueToTree(
@@ -167,7 +171,8 @@ public class ApiSchemaService {
 
                                 throw new IllegalStateException(
                                         "API returned HTTP "
-                                        + httpResponse.getStatusCode().value());
+                                        + httpResponse.getStatusCode().value()
+                                );
                             }
 
                             return httpResponse.getBody()
@@ -177,17 +182,20 @@ public class ApiSchemaService {
             } catch (Exception e) {
 
                 throw new RuntimeException(
-                        "Failed to capture API response.", e);
+                        "Failed to capture API response.", e
+                );
             }
 
             if (responseBytes == null || responseBytes.length == 0) {
                 throw new RuntimeException(
-                        "API returned an empty response.");
+                        "API returned an empty response."
+                );
             }
 
             if (responseBytes.length > MAX_RESPONSE_SIZE) {
                 throw new IllegalArgumentException(
-                        "API response exceeds the 1 MB size limit.");
+                        "API response exceeds the 1 MB size limit."
+                );
             }
 
             try {
@@ -197,13 +205,15 @@ public class ApiSchemaService {
             } catch (Exception e) {
 
                 throw new RuntimeException(
-                        "API returned invalid JSON.", e);
+                        "API returned invalid JSON.", e
+                );
             }
         }
 
         if (response == null) {
             throw new RuntimeException(
-                    "API returned an empty JSON response.");
+                    "API returned an empty JSON response."
+            );
         }
 
         Map<String, String> newSchema = new TreeMap<>();
@@ -227,17 +237,43 @@ public class ApiSchemaService {
                     snapshotRepository
                             .findTopByMonitoredApiIdAndOwnerIdOrderByCapturedAtDesc(
                                     apiId,
-                                    owner.getId())
+                                    owner.getId()
+                            )
                             .orElse(null);
 
+            /*
+             * Generate comparison ID for every comparison.
+             * First snapshot does not have a comparison ID.
+             */
+            String comparisonId = null;
+
+            if (previousSnapshot != null) {
+
+                comparisonId = UUID.randomUUID().toString();
+
+                logger.info(
+                        "Starting schema comparison: API ID={}, Comparison ID={}",
+                        apiId,
+                        comparisonId
+                );
+            }
+
+            // Create new snapshot
             ApiSchemaSnapshot snapshot = new ApiSchemaSnapshot();
 
             snapshot.setMonitoredApiId(apiId);
             snapshot.setSchemaJson(schemaJson);
             snapshot.setOwner(owner);
 
+            // Important: Save comparison ID with snapshot
+            snapshot.setComparisonId(comparisonId);
+
             snapshotRepository.save(snapshot);
 
+            /*
+             * Compare previous and current schema.
+             * Comparison ID remains saved even if zero changes are found.
+             */
             if (previousSnapshot != null) {
 
                 Map<String, String> oldSchema =
@@ -245,15 +281,6 @@ public class ApiSchemaService {
                                 previousSnapshot.getSchemaJson(),
                                 new TypeReference<Map<String, String>>() {}
                         );
-
-                // Generate unique ID for every schema comparison
-                String comparisonId = UUID.randomUUID().toString();
-
-                logger.info(
-                        "Starting schema comparison: API ID={}, Comparison ID={}",
-                        apiId,
-                        comparisonId
-                );
 
                 compareSchemas(
                         apiId,
@@ -265,8 +292,9 @@ public class ApiSchemaService {
             }
 
             logger.info(
-                    "Schema snapshot captured successfully for API ID {}",
-                    apiId
+                    "Schema snapshot captured successfully. API ID={}, Comparison ID={}",
+                    apiId,
+                    comparisonId
             );
 
             return snapshot;
@@ -274,7 +302,8 @@ public class ApiSchemaService {
         } catch (Exception e) {
 
             throw new RuntimeException(
-                    "Schema processing failed: " + e.getMessage(), e);
+                    "Schema processing failed: " + e.getMessage(), e
+            );
         }
     }
 
@@ -287,14 +316,16 @@ public class ApiSchemaService {
 
         if (depth > MAX_JSON_DEPTH) {
             throw new IllegalArgumentException(
-                    "JSON nesting exceeds maximum allowed depth.");
+                    "JSON nesting exceeds maximum allowed depth."
+            );
         }
 
         nodeCount[0]++;
 
         if (nodeCount[0] > MAX_JSON_NODES) {
             throw new IllegalArgumentException(
-                    "JSON contains too many nodes.");
+                    "JSON contains too many nodes."
+            );
         }
 
         if (node.isObject()) {
@@ -347,7 +378,8 @@ public class ApiSchemaService {
                 && schema.size() >= MAX_SCHEMA_FIELDS) {
 
             throw new IllegalArgumentException(
-                    "Schema contains too many fields.");
+                    "Schema contains too many fields."
+            );
         }
 
         schema.put(path, type);
@@ -372,11 +404,13 @@ public class ApiSchemaService {
             Map<String, String> oldSchema,
             Map<String, String> newSchema) {
 
+        // Detect removed and modified fields
         for (Map.Entry<String, String> oldField :
                 oldSchema.entrySet()) {
 
             String fieldPath = oldField.getKey();
             String oldType = oldField.getValue();
+
             String newType = newSchema.get(fieldPath);
 
             if (newType == null) {
@@ -407,6 +441,7 @@ public class ApiSchemaService {
             }
         }
 
+        // Detect added fields
         for (Map.Entry<String, String> newField :
                 newSchema.entrySet()) {
 

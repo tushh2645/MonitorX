@@ -19,7 +19,7 @@ public interface SystemAlertRepository extends JpaRepository<SystemAlert, Long> 
             String alertType,
             String status
     );
-    
+
     List<SystemAlert> findByMonitoredApiIdAndOwnerIdAndAlertTypeAndStatusIn(
             Long monitoredApiId,
             Long ownerId,
@@ -48,6 +48,14 @@ public interface SystemAlertRepository extends JpaRepository<SystemAlert, Long> 
             Long monitoredApiId,
             String alertType,
             String status,
+            Long userId
+    );
+
+    // Prevent duplicate alerts in ACTIVE and ACKNOWLEDGED states
+    boolean existsByMonitoredApiIdAndAlertTypeAndStatusInAndOwnerId(
+            Long monitoredApiId,
+            String alertType,
+            List<String> statuses,
             Long userId
     );
 

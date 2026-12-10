@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.monitorx.backend.entity.SystemAlert;
 import com.monitorx.backend.service.SystemAlertService;
+
 import org.springframework.validation.annotation.Validated;
 
 @RestController
@@ -59,6 +60,23 @@ public class SystemAlertController {
 
             return ResponseEntity.ok(
                     alertService.resolveAlert(id));
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // Delete an alert belonging to current user
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAlert(
+            @PathVariable @Positive Long id) {
+
+        try {
+
+            alertService.deleteAlert(id);
+
+            return ResponseEntity.noContent().build();
 
         } catch (RuntimeException e) {
 

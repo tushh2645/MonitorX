@@ -9,13 +9,13 @@ import {
   ShieldAlert,
   Sparkles,
   RefreshCw,
-  XCircle,
   Clock,
   Users,
   Network,
   ShieldCheck,
   Bell,
   CheckCircle,
+  AlertCircle,
 } from "lucide-react";
 
 import "./LiveIntelligencePanel.css";
@@ -28,16 +28,19 @@ function LiveIntelligencePanel() {
 
   const [apis, setApis] = useState([]);
   const [failures, setFailures] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+
   const [breakingChanges, setBreakingChanges] = useState(0);
   const [dependencies, setDependencies] = useState([]);
   const [impacts, setImpacts] = useState([]);
+
   const [loading, setLoading] = useState(false);
 
   const fetchLiveData = async () => {
     setLoading(true);
 
     try {
-      // 1. Backend and Database Health Check
+      // 1. Backend and Database Health
       try {
         const statusResponse = await axios.get(`${API_BASE}/status`);
 
@@ -54,11 +57,12 @@ function LiveIntelligencePanel() {
         setDatabaseStatus("Unknown");
       }
 
-      // 2. Fetch APIs, Failures and Dependencies
+      // 2. Fetch APIs, Failures, Dependencies and Alerts
       const results = await Promise.allSettled([
         axios.get(`${API_BASE}/monitored`),
         axios.get(`${API_BASE}/dashboard/recent-failures`),
         axios.get(`${API_BASE}/dependencies`),
+        axios.get(`${API_BASE}/alerts`),
       ]);
 
       let apiList = [];
@@ -93,12 +97,24 @@ function LiveIntelligencePanel() {
         console.error("Dependencies Error:", results[2].reason);
       }
 
-      // 3. Fetch Schema Changes and Impact Analysis
+      if (results[3].status === "fulfilled") {
+        setAlerts(
+          Array.isArray(results[3].value.data)
+            ? results[3].value.data
+            : []
+        );
+      } else {
+        console.error("Actual Alerts Error:", results[3].reason);
+      }
+
+      // 3. Latest Schema Changes and Impact Analysis
       const analysisResults = await Promise.allSettled(
         apiList.map(async (api) => {
           const [schemaResponse, impactResponse] =
             await Promise.allSettled([
-              axios.get(`${API_BASE}/schema/changes/${api.id}`),
+              axios.get(
+                `${API_BASE}/schema/latest-changes/${api.id}`
+              ),
               axios.get(`${API_BASE}/impact/api/${api.id}`),
             ]);
 
@@ -107,7 +123,7 @@ function LiveIntelligencePanel() {
               schemaResponse.status === "fulfilled" &&
               Array.isArray(schemaResponse.value.data)
                 ? schemaResponse.value.data.filter(
-                    change => change.breakingChange
+                    (change) => change.breakingChange
                   ).length
                 : 0,
 
@@ -121,8 +137,8 @@ function LiveIntelligencePanel() {
       );
 
       const validResults = analysisResults
-        .filter(result => result.status === "fulfilled")
-        .map(result => result.value);
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
 
       const totalBreakingChanges = validResults.reduce(
         (total, result) => total + result.breakingCount,
@@ -130,14 +146,13 @@ function LiveIntelligencePanel() {
       );
 
       const allImpacts = validResults.flatMap(
-        result => result.impacts
+        (result) => result.impacts
       );
 
       setBreakingChanges(totalBreakingChanges);
       setImpacts(allImpacts);
 
       console.log("Live Intelligence Data Updated");
-
     } catch (error) {
       console.error("Live Intelligence Error:", error);
     } finally {
@@ -145,6 +160,7 @@ function LiveIntelligencePanel() {
     }
   };
 
+  // 4. Auto Refresh
   useEffect(() => {
     fetchLiveData();
 
@@ -153,42 +169,47 @@ function LiveIntelligencePanel() {
     return () => clearInterval(interval);
   }, []);
 
+  // 5. API Activity
   const onlineApis = apis.filter(
-    api => api.status === "UP"
+    (api) => api.status === "UP"
   ).length;
 
   const downApis = apis.filter(
-    api => api.status === "DOWN"
+    (api) => api.status === "DOWN"
   ).length;
 
-  // Consumer Impact Calculations
+  const issueApis = apis.filter(
+    (api) => ["ERROR", "TIMEOUT"].includes(api.status)
+  ).length;
+
+  // 6. Consumer Impact
   const impactedRecords = impacts.filter(
-    item => item.impactStatus === "IMPACTED"
+    (item) => item.impactStatus === "IMPACTED"
   );
 
   const impactedApplications = new Set(
-    impactedRecords.map(item => item.consumerApplicationId)
+    impactedRecords.map((item) => item.consumerApplicationId)
   ).size;
 
   const highRisk = new Set(
     impactedRecords
-      .filter(item => item.criticality === "HIGH")
-      .map(item => item.consumerApplicationId)
+      .filter((item) => item.criticality === "HIGH")
+      .map((item) => item.consumerApplicationId)
   ).size;
 
   const mediumRisk = new Set(
     impactedRecords
-      .filter(item => item.criticality === "MEDIUM")
-      .map(item => item.consumerApplicationId)
+      .filter((item) => item.criticality === "MEDIUM")
+      .map((item) => item.consumerApplicationId)
   ).size;
 
   const lowRisk = new Set(
     impactedRecords
-      .filter(item => item.criticality === "LOW")
-      .map(item => item.consumerApplicationId)
+      .filter((item) => item.criticality === "LOW")
+      .map((item) => item.consumerApplicationId)
   ).size;
 
-  // 4. Risk Notification Engine
+  // 7. Risk Notification Engine
   const riskNotifications = [];
 
   if (backendStatus === "Offline") {
@@ -236,12 +257,21 @@ function LiveIntelligencePanel() {
     });
   }
 
+  if (issueApis > 0) {
+    riskNotifications.push({
+      id: "api-issues",
+      level: "HIGH",
+      title: "API Monitoring Issues",
+      message: `${issueApis} monitored API(s) have ERROR or TIMEOUT status.`,
+    });
+  }
+
   if (failures.length > 0) {
     riskNotifications.push({
       id: "failures",
       level: "MEDIUM",
       title: "Recent API Failures",
-      message: `${failures.length} recent failure record(s) found in monitoring history.`,
+      message: `${failures.length} currently failing API record(s) found.`,
     });
   }
 
@@ -264,20 +294,96 @@ function LiveIntelligencePanel() {
   }
 
   const criticalCount = riskNotifications.filter(
-    item => item.level === "CRITICAL"
+    (item) => item.level === "CRITICAL"
   ).length;
 
   const highCount = riskNotifications.filter(
-    item => item.level === "HIGH"
+    (item) => item.level === "HIGH"
   ).length;
 
   const mediumCount = riskNotifications.filter(
-    item => item.level === "MEDIUM"
+    (item) => item.level === "MEDIUM"
   ).length;
+
+  // 8. Actual Alert Counts
+  const activeAlerts = alerts.filter(
+    (alert) => alert.status === "ACTIVE"
+  ).length;
+
+  const acknowledgedAlerts = alerts.filter(
+    (alert) => alert.status === "ACKNOWLEDGED"
+  ).length;
+
+  const resolvedAlerts = alerts.filter(
+    (alert) => alert.status === "RESOLVED"
+  ).length;
+
+  const getAlertSeverityClass = (severity) => {
+    return `alert-severity-${severity?.toLowerCase() || "low"}`;
+  };
+
+  const getAlertStatusClass = (status) => {
+    return `alert-status-${status?.toLowerCase() || "active"}`;
+  };
+
+  const getAlertTypeLabel = (type) => {
+    const labels = {
+      API_DOWN: "API DOWN",
+      API_TIMEOUT: "API TIMEOUT",
+      API_ERROR: "API ERROR",
+      API_RECOVERED: "API RECOVERED",
+      API_SCHEMA_CHANGE: "SCHEMA CHANGE",
+      API_SCHEMA_BREAKING_CHANGE: "SCHEMA BREAKING CHANGE",
+    };
+
+    return labels[type] || type?.replaceAll("_", " ") || "SYSTEM ALERT";
+  };
+
+  const formatDateTime = (date) => {
+    if (!date) return "N/A";
+
+    const value = String(date);
+
+    const timestamp =
+      /Z$|[+-]\d{2}:\d{2}$/.test(value)
+        ? value
+        : `${value}Z`;
+
+    const parsedDate = new Date(timestamp);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Invalid Date";
+    }
+
+    return parsedDate.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  // Reusable section heading
+  const SectionHeading = ({ icon: Icon, title, count }) => (
+    <div className="live-section-heading">
+      <div className="live-section-title">
+        <Icon size={16} />
+        <h4>{title}</h4>
+      </div>
+
+      {count !== undefined && (
+        <span className="live-count">{count}</span>
+      )}
+    </div>
+  );
 
   return (
     <aside className="live-intelligence-panel">
 
+      {/* HEADER */}
       <div className="live-panel-header">
         <div>
           <h3>Live Intelligence</h3>
@@ -297,19 +403,16 @@ function LiveIntelligencePanel() {
         </button>
       </div>
 
-      {/* System Health */}
+      {/* SYSTEM HEALTH */}
       <section className="live-panel-section">
-        <h4>
-          <Server size={16} />
-          System Health
-        </h4>
+        <SectionHeading icon={Server} title="System Health" />
 
         <div className="live-status-card">
           <div className="live-status-row">
             <span>Backend Server</span>
 
             <span className={`live-status ${backendStatus.toLowerCase()}`}>
-              <span className="status-dot"></span>
+              <span className="status-dot" />
               {backendStatus}
             </span>
           </div>
@@ -317,43 +420,49 @@ function LiveIntelligencePanel() {
           <div className="live-status-row">
             <span>Database Access</span>
 
-            <span className={`live-status ${
-              databaseStatus === "Reachable" ? "online" : "offline"
-            }`}>
-              <span className="status-dot"></span>
+            <span
+              className={`live-status ${
+                databaseStatus === "Reachable"
+                  ? "online"
+                  : databaseStatus === "Checking"
+                    ? "checking"
+                    : "offline"
+              }`}
+            >
+              <span className="status-dot" />
               {databaseStatus}
             </span>
           </div>
         </div>
       </section>
 
-      {/* Risk Notifications */}
+      {/* RISK NOTIFICATIONS */}
       <section className="live-panel-section">
-        <h4>
-          <Bell size={16} />
-          Risk Notifications
-          <span className="live-count">{riskNotifications.length}</span>
-        </h4>
+        <SectionHeading
+          icon={Bell}
+          title="Risk Notifications"
+          count={riskNotifications.length}
+        />
 
         <div className="live-risk-summary">
-          <div>
+          <div className="live-risk-summary-item">
             <strong className="danger-text">{criticalCount}</strong>
             <span>Critical</span>
           </div>
 
-          <div>
+          <div className="live-risk-summary-item">
             <strong className="warning-text">{highCount}</strong>
             <span>High</span>
           </div>
 
-          <div>
+          <div className="live-risk-summary-item">
             <strong>{mediumCount}</strong>
             <span>Medium</span>
           </div>
         </div>
 
         <div className="live-risk-notification-list">
-          {riskNotifications.map(notification => (
+          {riskNotifications.map((notification) => (
             <div
               className={`live-risk-notification ${notification.level.toLowerCase()}`}
               key={notification.id}
@@ -379,12 +488,9 @@ function LiveIntelligencePanel() {
         </div>
       </section>
 
-      {/* API Activity */}
+      {/* API ACTIVITY */}
       <section className="live-panel-section">
-        <h4>
-          <Activity size={16} />
-          API Activity
-        </h4>
+        <SectionHeading icon={Activity} title="API Activity" />
 
         <div className="live-mini-stats">
           <div className="live-mini-card">
@@ -401,45 +507,109 @@ function LiveIntelligencePanel() {
             <span>Down</span>
             <strong className="danger-text">{downApis}</strong>
           </div>
+
+          <div className="live-mini-card">
+            <span>Issues</span>
+            <strong className="warning-text">{issueApis}</strong>
+          </div>
         </div>
       </section>
 
-      {/* Recent Alerts */}
+      {/* RECENT ALERTS */}
       <section className="live-panel-section">
-        <h4>
-          <AlertTriangle size={16} />
-          Recent Alerts
-          <span className="live-count">{failures.length}</span>
-        </h4>
+        <SectionHeading
+          icon={Bell}
+          title="Recent Alerts"
+          count={alerts.length}
+        />
+
+        <div className="live-alert-summary">
+          <div className="live-alert-summary-item">
+            <span>Active</span>
+            <strong>{activeAlerts}</strong>
+          </div>
+
+          <div className="live-alert-summary-item">
+            <span>Acknowledged</span>
+            <strong>{acknowledgedAlerts}</strong>
+          </div>
+
+          <div className="live-alert-summary-item">
+            <span>Resolved</span>
+            <strong>{resolvedAlerts}</strong>
+          </div>
+        </div>
 
         <div className="live-alert-list">
-          {failures.length > 0 ? (
-            failures.slice(0, 4).map((failure, index) => (
-              <div className="live-alert-item" key={failure.id || index}>
-                <XCircle size={17} />
+          {alerts.length > 0 ? (
+            alerts
+              .slice()
+              .sort(
+                (a, b) =>
+                  new Date(b.createdAt || 0) -
+                  new Date(a.createdAt || 0)
+              )
+              .slice(0, 4)
+              .map((alert, index) => (
+                <div
+                  className="live-alert-item"
+                  key={alert.id || index}
+                >
+                  <div className="live-alert-icon-wrapper">
+                    <AlertCircle
+                      size={17}
+                      className="live-alert-icon"
+                    />
+                  </div>
 
-                <div>
-                  <strong>API #{failure.monitoredApiId}</strong>
-                  <p>
-                    {failure.status} · HTTP {failure.responseCode ?? "N/A"}
-                  </p>
+                  <div className="live-alert-content">
+                    <div className="live-alert-heading">
+                      <strong>
+                        {getAlertTypeLabel(alert.alertType)}
+                      </strong>
+
+                      <span
+                        className={`live-alert-severity ${getAlertSeverityClass(alert.severity)}`}
+                      >
+                        {alert.severity || "LOW"}
+                      </span>
+                    </div>
+
+                    <p className="live-alert-message">
+                      {alert.message}
+                    </p>
+
+                    <div className="live-alert-meta">
+                      <span>
+                        API #{alert.monitoredApiId ?? "N/A"}
+                      </span>
+
+                      <span
+                        className={`live-alert-status ${getAlertStatusClass(alert.status)}`}
+                      >
+                        {alert.status || "ACTIVE"}
+                      </span>
+                    </div>
+
+                    <div className="live-alert-date">
+                      <Clock size={11} />
+                      <small>{formatDateTime(alert.createdAt)}</small>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))
+              ))
           ) : (
-            <p className="live-empty">
-              No recent failures detected.
-            </p>
+            <div className="live-empty">
+              <CheckCircle size={16} />
+              <span>No system alerts found.</span>
+            </div>
           )}
         </div>
       </section>
 
-      {/* Consumer Impact */}
+      {/* CONSUMER IMPACT */}
       <section className="live-panel-section">
-        <h4>
-          <Network size={16} />
-          Consumer Impact
-        </h4>
+        <SectionHeading icon={Network} title="Consumer Impact" />
 
         <div className="live-consumer-card">
           <div className="live-consumer-main">
@@ -447,7 +617,7 @@ function LiveIntelligencePanel() {
               <Users size={20} />
             </div>
 
-            <div>
+            <div className="live-consumer-main-info">
               <span>Impacted Applications</span>
               <strong>{impactedApplications}</strong>
             </div>
@@ -459,44 +629,42 @@ function LiveIntelligencePanel() {
           </div>
 
           <div className="live-consumer-risk">
-            <div>
-              <span className="risk-indicator high"></span>
-              HIGH Risk
+            <div className="live-consumer-risk-row">
+              <span className="risk-indicator high" />
+              <span>HIGH Risk</span>
               <strong>{highRisk}</strong>
             </div>
 
-            <div>
-              <span className="risk-indicator medium"></span>
-              MEDIUM Risk
+            <div className="live-consumer-risk-row">
+              <span className="risk-indicator medium" />
+              <span>MEDIUM Risk</span>
               <strong>{mediumRisk}</strong>
             </div>
 
-            <div>
-              <span className="risk-indicator low"></span>
-              LOW Risk
+            <div className="live-consumer-risk-row">
+              <span className="risk-indicator low" />
+              <span>LOW Risk</span>
               <strong>{lowRisk}</strong>
             </div>
           </div>
 
           <div className="live-consumer-footer">
             <ShieldCheck size={14} />
-            Based on registered impact analysis
+            <span>Based on registered impact analysis</span>
           </div>
         </div>
       </section>
 
-      {/* AI Insights */}
+      {/* AI INSIGHTS */}
       <section className="live-panel-section">
-        <h4>
-          <Sparkles size={16} />
-          AI Insights
-        </h4>
+        <SectionHeading icon={Sparkles} title="AI Insights" />
 
         <div className="live-ai-card">
           <Sparkles size={20} />
 
           <div>
             <strong>Schema Intelligence</strong>
+
             <p>
               {breakingChanges > 0
                 ? `${breakingChanges} breaking schema changes detected. Review consumer impact.`
@@ -506,35 +674,45 @@ function LiveIntelligencePanel() {
         </div>
       </section>
 
-      {/* Risk Overview */}
+      {/* QUICK RISK OVERVIEW */}
       <section className="live-panel-section">
-        <h4>
-          <ShieldAlert size={16} />
-          Quick Risk Overview
-        </h4>
+        <SectionHeading
+          icon={ShieldAlert}
+          title="Quick Risk Overview"
+        />
 
         <div className="live-risk-card">
           <div className="live-risk-row">
             <span>Breaking Changes</span>
-            <strong className={breakingChanges > 0 ? "danger-text" : "success-text"}>
+
+            <strong
+              className={
+                breakingChanges > 0 ? "danger-text" : "success-text"
+              }
+            >
               {breakingChanges}
             </strong>
           </div>
 
           <div className="live-risk-row">
             <span>Recent Failures</span>
-            <strong className={failures.length > 0 ? "danger-text" : "success-text"}>
+
+            <strong
+              className={
+                failures.length > 0 ? "danger-text" : "success-text"
+              }
+            >
               {failures.length}
             </strong>
           </div>
         </div>
       </section>
 
+      {/* FOOTER */}
       <div className="live-panel-footer">
         <Clock size={13} />
-        Auto refresh · 30 seconds
+        <span>Auto refresh · 30 seconds</span>
       </div>
-
     </aside>
   );
 }

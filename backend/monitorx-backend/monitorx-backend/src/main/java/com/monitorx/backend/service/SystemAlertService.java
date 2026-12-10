@@ -49,7 +49,6 @@ public class SystemAlertService {
                 + " | Type: " + alertType
                 + " | Severity: " + severity);
 
-        // Find API and its owner
         MonitoredApi api = apiRepository.findById(apiId)
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -64,30 +63,28 @@ public class SystemAlertService {
 
         Long ownerId = owner.getId();
 
-        // Resolve previous recovery alerts when a new failure occurs
         if (isFailureAlert(alertType)) {
             resolvePreviousRecoveryAlerts(apiId, ownerId);
         }
 
-        // Prevent duplicate active alerts for the same owner
+        // Prevent duplicate ACTIVE or ACKNOWLEDGED alerts
         if (!"API_RECOVERED".equals(alertType)) {
 
             boolean alreadyExists =
                     alertRepository
-                            .existsByMonitoredApiIdAndAlertTypeAndStatusAndOwnerId(
+                            .existsByMonitoredApiIdAndAlertTypeAndStatusInAndOwnerId(
                                     apiId,
                                     alertType,
-                                    "ACTIVE",
+                                    List.of("ACTIVE", "ACKNOWLEDGED"),
                                     ownerId);
 
             if (alreadyExists) {
                 System.out.println(
-                        "Duplicate active alert skipped.");
+                        "Duplicate active/acknowledged alert skipped.");
                 return null;
             }
         }
 
-        // Create alert
         SystemAlert alert = new SystemAlert();
 
         alert.setMonitoredApiId(apiId);
@@ -95,23 +92,18 @@ public class SystemAlertService {
         alert.setSeverity(severity);
         alert.setMessage(message);
         alert.setStatus("ACTIVE");
-
-        // Assign API owner
         alert.setOwner(owner);
 
-        // Save alert
         SystemAlert savedAlert = alertRepository.save(alert);
 
         System.out.println("ALERT SAVED SUCCESSFULLY");
         System.out.println("Owner ID: " + ownerId);
 
-        // Send email notification
         sendAlertEmail(savedAlert);
 
         return savedAlert;
     }
 
-    // Check failure alert types
     private boolean isFailureAlert(String alertType) {
 
         return "API_DOWN".equals(alertType)
@@ -119,7 +111,6 @@ public class SystemAlertService {
                 || "API_ERROR".equals(alertType);
     }
 
-    // Resolve previous recovery alerts for the same owner
     private void resolvePreviousRecoveryAlerts(
             Long apiId,
             Long ownerId) {
@@ -138,7 +129,33 @@ public class SystemAlertService {
         }
     }
 
-    // Send alert email to configured recipient
+    // Resolve consumer impact alerts when no impact remains
+    @Transactional
+    public void resolveConsumerImpactAlerts(
+            Long apiId,
+            Long ownerId) {
+
+        List<SystemAlert> alerts =
+                alertRepository
+                        .findByMonitoredApiIdAndOwnerIdAndAlertTypeAndStatusIn(
+                                apiId,
+                                ownerId,
+                                "API_CONSUMER_IMPACT",
+                                List.of("ACTIVE", "ACKNOWLEDGED"));
+
+        for (SystemAlert alert : alerts) {
+            alert.setStatus("RESOLVED");
+            alertRepository.save(alert);
+        }
+
+        if (!alerts.isEmpty()) {
+            System.out.println(
+                    "Previous consumer impact alerts resolved for API ID "
+                    + apiId);
+        }
+    }
+
+    // Send alert email
     private void sendAlertEmail(SystemAlert alert) {
 
         AppUser owner = alert.getOwner();
@@ -149,7 +166,6 @@ public class SystemAlertService {
             return;
         }
 
-        // Use configured email, otherwise fallback to API owner's email
         String recipientEmail;
 
         if (configuredAlertEmail != null
@@ -158,9 +174,7 @@ public class SystemAlertService {
             recipientEmail = configuredAlertEmail.trim();
 
         } else {
-
             recipientEmail = owner.getEmail();
-
         }
 
         if (recipientEmail == null || recipientEmail.isBlank()) {
@@ -199,10 +213,6 @@ public class SystemAlertService {
                     subject,
                     emailMessage);
 
-            System.out.println(
-                    "========== EMAIL SENT SUCCESSFULLY ==========");
-            System.out.println(
-                    "Recipient: " + recipientEmail);
             System.out.println(
                     "ALERT EMAIL SENT SUCCESSFULLY");
 
@@ -265,6 +275,23 @@ public class SystemAlertService {
         alert.setStatus("RESOLVED");
 
         return alertRepository.save(alert);
+    }
+
+    // Delete an alert belonging to current user
+    @Transactional
+    public void deleteAlert(Long id) {
+
+        Long userId = currentUserService.getCurrentUserId();
+
+        SystemAlert alert = alertRepository
+                .findByIdAndOwnerId(id, userId)
+                .orElseThrow(() ->
+                        new RuntimeException("Alert not found"));
+
+        alertRepository.delete(alert);
+
+        System.out.println(
+                "Alert deleted successfully. Alert ID: " + id);
     }
 
     // Automatically resolve failure alerts after API recovery

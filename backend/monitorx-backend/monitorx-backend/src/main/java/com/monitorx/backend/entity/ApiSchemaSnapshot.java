@@ -28,6 +28,9 @@ public class ApiSchemaSnapshot {
     @Column(columnDefinition = "LONGTEXT")
     private String schemaJson;
 
+    @Column(length = 36)
+    private String comparisonId;
+
     private LocalDateTime capturedAt;
 
     @JsonIgnore
@@ -38,9 +41,6 @@ public class ApiSchemaSnapshot {
     @PrePersist
     public void onCreate() {
         capturedAt = LocalDateTime.now();
-    }
-
-    public ApiSchemaSnapshot() {
     }
 
     public Long getId() {
@@ -65,6 +65,14 @@ public class ApiSchemaSnapshot {
 
     public void setSchemaJson(String schemaJson) {
         this.schemaJson = schemaJson;
+    }
+
+    public String getComparisonId() {
+        return comparisonId;
+    }
+
+    public void setComparisonId(String comparisonId) {
+        this.comparisonId = comparisonId;
     }
 
     public LocalDateTime getCapturedAt() {

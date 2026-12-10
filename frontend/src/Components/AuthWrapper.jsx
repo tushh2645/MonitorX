@@ -65,9 +65,11 @@ function AuthWrapper() {
     return (
         <>
             <div style={{
-                position: "fixed",
+                position: "absolute",
                 top: "12px",
-                right: "20px",
+                left: "50%",
+                right: "auto",
+                transform: "translateX(-50%)",
                 zIndex: 9999,
                 display: "flex",
                 alignItems: "center",

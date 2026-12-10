@@ -81,7 +81,7 @@ public class ApiSchemaController {
         return ResponseEntity.ok(snapshots);
     }
 
-    // Get user-wise detected schema changes
+    // Get all historical schema changes
     @GetMapping("/changes/{apiId}")
     public ResponseEntity<?> getChanges(
             @PathVariable @Positive Long apiId) {
@@ -98,5 +98,43 @@ public class ApiSchemaController {
                                 apiId, userId);
 
         return ResponseEntity.ok(changes);
+    }
+
+    // Get only latest comparison schema changes
+    @GetMapping("/latest-changes/{apiId}")
+    public ResponseEntity<?> getLatestChanges(
+            @PathVariable @Positive Long apiId) {
+
+        if (!hasAccess(apiId)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Long userId = currentUserService.getCurrentUserId();
+
+        // Find latest snapshot
+        ApiSchemaSnapshot latestSnapshot =
+                snapshotRepository
+                        .findTopByMonitoredApiIdAndOwnerIdOrderByCapturedAtDesc(
+                                apiId, userId)
+                        .orElse(null);
+
+        // No snapshot or no comparison available
+        if (latestSnapshot == null
+                || latestSnapshot.getComparisonId() == null
+                || latestSnapshot.getComparisonId().isBlank()) {
+
+            return ResponseEntity.ok(List.of());
+        }
+
+        // Fetch changes belonging only to latest comparison
+        List<ApiSchemaChange> latestChanges =
+                changeRepository
+                        .findByMonitoredApiIdAndOwnerIdAndComparisonIdOrderByDetectedAtDesc(
+                                apiId,
+                                userId,
+                                latestSnapshot.getComparisonId()
+                        );
+
+        return ResponseEntity.ok(latestChanges);
     }
 }

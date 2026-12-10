@@ -1,20 +1,27 @@
 .live-intelligence-panel {
-  width: 310px;
-  min-width: 310px;
-  height: calc(100vh - 40px);
+  width: clamp(290px, 23vw, 340px);
+  min-width: 290px;
+  max-width: 340px;
+  height: 100vh;
+  max-height: 100vh;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 22px 18px;
   background: #111827;
   border-left: 1px solid #263244;
   color: #f1f5f9;
   box-sizing: border-box;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
 }
 
 .live-panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+  gap: 10px;
 }
 
 .live-panel-header h3 {
@@ -36,6 +43,7 @@
   padding: 9px;
   border-radius: 9px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .live-refresh-btn:hover {
@@ -58,23 +66,53 @@
   }
 }
 
+/* Section Layout */
+
 .live-panel-section {
-  margin-bottom: 26px;
+  margin-bottom: 23px;
+  min-width: 0;
 }
 
-.live-panel-section h4 {
+.live-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+  min-width: 0;
+}
+
+.live-section-title {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
+}
+
+.live-section-title svg {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+.live-section-title h4 {
   color: #cbd5e1;
   font-size: 13px;
   font-weight: 600;
-  margin-bottom: 13px;
+  margin: 0;
+  line-height: 1.4;
 }
 
-.live-panel-section h4 svg {
-  color: #38bdf8;
+.live-count {
+  flex-shrink: 0;
+  background: #451a1a;
+  color: #f87171;
+  border-radius: 20px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
 }
+
+/* System Health */
 
 .live-status-card,
 .live-risk-card {
@@ -89,6 +127,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 13px;
   font-size: 12px;
   color: #cbd5e1;
@@ -105,6 +144,7 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .status-dot {
@@ -112,6 +152,7 @@
   height: 7px;
   border-radius: 50%;
   background: currentColor;
+  flex-shrink: 0;
 }
 
 .live-status.online {
@@ -126,30 +167,39 @@
   color: #f59e0b;
 }
 
+.live-status.unknown {
+  color: #94a3b8;
+}
+
+/* API Activity */
+
 .live-mini-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
 }
 
 .live-mini-card {
+  min-width: 0;
   background: #1a2638;
   border: 1px solid #29384d;
   border-radius: 10px;
-  padding: 12px 7px;
+  padding: 13px 8px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .live-mini-card span {
   display: block;
   color: #94a3b8;
   font-size: 10px;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .live-mini-card strong {
   font-size: 21px;
   color: #f8fafc;
+  overflow-wrap: anywhere;
 }
 
 .success-text {
@@ -164,68 +214,16 @@
   color: #f59e0b !important;
 }
 
-/* Recent Alerts */
-
-.live-alert-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.live-alert-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px;
-  background: #1a2638;
-  border: 1px solid #29384d;
-  border-radius: 9px;
-}
-
-.live-alert-item > svg {
-  color: #f87171;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.live-alert-item strong {
-  font-size: 12px;
-  color: #e2e8f0;
-}
-
-.live-alert-item p {
-  color: #94a3b8;
-  font-size: 10px;
-  margin-top: 5px;
-}
-
-.live-empty {
-  color: #64748b;
-  font-size: 12px;
-  background: #1a2638;
-  padding: 14px;
-  border-radius: 9px;
-}
-
-.live-count {
-  margin-left: auto;
-  background: #451a1a;
-  color: #f87171;
-  border-radius: 20px;
-  padding: 3px 8px;
-  font-size: 10px;
-}
-
-/* Risk Notification Summary */
+/* Risk Summary */
 
 .live-risk-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   margin-bottom: 12px;
 }
 
-.live-risk-summary > div {
+.live-risk-summary-item {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -234,20 +232,22 @@
   border: 1px solid #29384d;
   border-radius: 9px;
   padding: 11px 4px;
+  min-width: 0;
 }
 
-.live-risk-summary strong {
+.live-risk-summary-item strong {
   font-size: 20px;
   color: #f59e0b;
 }
 
-.live-risk-summary strong.danger-text {
+.live-risk-summary-item strong.danger-text {
   color: #ef4444 !important;
 }
 
-.live-risk-summary span {
+.live-risk-summary-item span {
   color: #94a3b8;
   font-size: 9px;
+  text-align: center;
 }
 
 /* Risk Notification Cards */
@@ -266,6 +266,7 @@
   border-radius: 10px;
   background: #1a2638;
   border: 1px solid #334155;
+  min-width: 0;
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
@@ -299,6 +300,7 @@
   color: #e2e8f0;
   font-size: 11px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .risk-notification-heading span {
@@ -313,8 +315,9 @@
 .risk-notification-content p {
   color: #94a3b8;
   font-size: 10px;
-  line-height: 1.5;
-  margin-top: 6px;
+  line-height: 1.6;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
 }
 
 /* Critical */
@@ -385,41 +388,202 @@
   background: rgba(34, 197, 94, 0.15);
 }
 
-/* AI Insights */
+/* Recent Alerts Summary */
 
-.live-ai-card {
-  display: flex;
-  gap: 11px;
-  padding: 14px;
-  background: linear-gradient(135deg, #1e293b, #252044);
-  border: 1px solid #51418b;
-  border-radius: 11px;
+.live-alert-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
-.live-ai-card > svg {
-  color: #c4b5fd;
+.live-alert-summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 4px;
+  background: #1a2638;
+  border: 1px solid #29384d;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.live-alert-summary-item span {
+  color: #94a3b8;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.live-alert-summary-item strong {
+  color: #f8fafc;
+  font-size: 16px;
+}
+
+/* Recent Alerts List */
+
+.live-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 10px;
+  background: #1a2638;
+  border: 1px solid #29384d;
+  border-radius: 9px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.live-alert-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.live-alert-icon {
+  color: #f87171;
+}
+
+.live-alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.live-alert-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.live-alert-heading strong {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.live-alert-severity,
+.live-alert-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
   flex-shrink: 0;
 }
 
-.live-ai-card strong {
-  color: #ddd6fe;
-  font-size: 12px;
+.alert-severity-critical {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
 }
 
-.live-ai-card p {
-  color: #cbd5e1;
-  font-size: 11px;
+.alert-severity-high {
+  color: #fdba74;
+  background: rgba(249, 115, 22, 0.16);
+}
+
+.alert-severity-medium {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.alert-severity-low {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.16);
+}
+
+.alert-status-active {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.alert-status-acknowledged {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.alert-status-resolved {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.live-alert-message {
+  color: #94a3b8;
+  font-size: 10px;
   line-height: 1.6;
-  margin-top: 7px;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
 }
 
-/* Consumer Impact Overview */
+.live-alert-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.live-alert-meta > span:first-child {
+  color: #94a3b8;
+  font-size: 9px;
+}
+
+.live-alert-date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.live-alert-date small {
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.live-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 11px;
+  background: #1a2638;
+  padding: 14px;
+  border-radius: 9px;
+}
+
+.live-empty svg {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+/* Consumer Impact */
 
 .live-consumer-card {
   background: linear-gradient(145deg, #1a2638, #172033);
   border: 1px solid #334155;
   border-radius: 12px;
   padding: 14px;
+  min-width: 0;
+  box-sizing: border-box;
   transition: border-color 0.25s ease, transform 0.25s ease;
 }
 
@@ -446,16 +610,21 @@
   color: #38bdf8;
   border: 1px solid rgba(56, 189, 248, 0.25);
   border-radius: 11px;
+  flex-shrink: 0;
 }
 
-.live-consumer-main span {
+.live-consumer-main-info {
+  min-width: 0;
+}
+
+.live-consumer-main-info span {
   display: block;
   color: #94a3b8;
   font-size: 10px;
   margin-bottom: 5px;
 }
 
-.live-consumer-main strong {
+.live-consumer-main-info strong {
   color: #f8fafc;
   font-size: 25px;
 }
@@ -464,6 +633,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 13px 0;
   border-bottom: 1px solid #334155;
   font-size: 11px;
@@ -476,6 +646,7 @@
 .live-consumer-row strong {
   color: #e2e8f0;
   font-size: 13px;
+  text-align: right;
 }
 
 .live-consumer-risk {
@@ -485,15 +656,16 @@
   padding: 15px 0;
 }
 
-.live-consumer-risk > div {
+.live-consumer-risk-row {
   display: flex;
   align-items: center;
   gap: 9px;
   color: #cbd5e1;
   font-size: 11px;
+  min-width: 0;
 }
 
-.live-consumer-risk strong {
+.live-consumer-risk-row strong {
   margin-left: auto;
   font-size: 13px;
   color: #f8fafc;
@@ -529,11 +701,59 @@
   border-top: 1px solid #334155;
   color: #64748b;
   font-size: 9px;
+  line-height: 1.5;
 }
 
 .live-consumer-footer svg {
   color: #22c55e;
   flex-shrink: 0;
+}
+
+/* AI Insights */
+
+.live-ai-card {
+  display: flex;
+  gap: 11px;
+  padding: 14px;
+  background: linear-gradient(135deg, #1e293b, #252044);
+  border: 1px solid #51418b;
+  border-radius: 11px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.live-ai-card > svg {
+  color: #c4b5fd;
+  flex-shrink: 0;
+}
+
+.live-ai-card > div {
+  min-width: 0;
+}
+
+.live-ai-card strong {
+  color: #ddd6fe;
+  font-size: 12px;
+}
+
+.live-ai-card p {
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Quick Risk Overview */
+
+.live-risk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.live-risk-row {
+  margin-bottom: 0;
 }
 
 /* Footer */
@@ -548,8 +768,14 @@
   border-top: 1px solid #263244;
 }
 
+/* Scrollbar */
+
 .live-intelligence-panel::-webkit-scrollbar {
   width: 5px;
+}
+
+.live-intelligence-panel::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .live-intelligence-panel::-webkit-scrollbar-thumb {
@@ -557,8 +783,29 @@
   border-radius: 10px;
 }
 
-@media (max-width: 1100px) {
+/* Responsive */
+
+@media (max-width: 1200px) {
+  .live-intelligence-panel {
+    width: 290px;
+    min-width: 290px;
+    padding: 18px 14px;
+  }
+}
+
+@media (max-width: 1050px) {
   .live-intelligence-panel {
     display: none;
+  }
+}
+
+@media (max-height: 750px) {
+  .live-intelligence-panel {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .live-panel-section {
+    margin-bottom: 18px;
   }
 }

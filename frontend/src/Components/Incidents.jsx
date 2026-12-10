@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Check,
   CircleCheck,
+  Trash2,
 } from "lucide-react";
 
 import "./Incidents.css";
@@ -27,7 +28,6 @@ const formatDateTime = (date) => {
 
   const value = String(date);
 
-  // Treat timezone-less backend timestamps as UTC.
   const timestamp =
     /Z$|[+-]\d{2}:\d{2}$/.test(value)
       ? value
@@ -64,6 +64,7 @@ function Incidents() {
 
   const [activeTab, setActiveTab] = useState("ALL");
   const [processingId, setProcessingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Auto-dismiss messages
   useEffect(() => {
@@ -73,7 +74,7 @@ function Incidents() {
       setSuccessMessage("");
       setError("");
       setAlertError("");
-    }, 2000);
+    }, 3000);
 
     return () => clearTimeout(timer);
   }, [successMessage, error, alertError]);
@@ -202,6 +203,42 @@ function Incidents() {
     }
   };
 
+  // Delete alert
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete Alert #${id}? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+      setError("");
+      setAlertError("");
+      setSuccessMessage("");
+
+      await axios.delete(`${ALERT_API}/${id}`);
+
+      // Remove deleted alert immediately from UI
+      setAlerts((previousAlerts) =>
+        previousAlerts.filter((alert) => alert.id !== id)
+      );
+
+      setSuccessMessage(`Alert #${id} deleted successfully.`);
+
+    } catch (err) {
+      console.error("Delete Alert Error:", err);
+      setAlertError(
+        err.response?.status === 404
+          ? "Alert not found or you do not have permission to delete it."
+          : "Unable to delete alert. Please try again."
+      );
+
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   // Incident severity
   const getSeverity = (status) => {
     if (status === "DOWN") return "Critical";
@@ -232,6 +269,7 @@ function Incidents() {
       API_TIMEOUT: "API TIMEOUT",
       API_ERROR: "API ERROR",
       API_RECOVERED: "API RECOVERED",
+      API_CONSUMER_IMPACT: "CONSUMER IMPACT",
       SCHEMA_CHANGE: "SCHEMA CHANGE",
       API_SCHEMA_CHANGE: "SCHEMA CHANGE",
       API_SCHEMA_BREAKING_CHANGE: "SCHEMA BREAKING CHANGE",
@@ -544,7 +582,6 @@ function Incidents() {
 
                     <span>
                       <Clock size={14} />
-
                       {formatDateTime(alert.createdAt)}
                     </span>
 
@@ -565,7 +602,10 @@ function Incidents() {
                     <button
                       className="alert-acknowledge-button"
                       onClick={() => handleAcknowledge(alert.id)}
-                      disabled={processingId === alert.id}
+                      disabled={
+                        processingId === alert.id ||
+                        deletingId === alert.id
+                      }
                     >
                       <Check size={15} />
 
@@ -581,7 +621,10 @@ function Incidents() {
                     <button
                       className="alert-resolve-button"
                       onClick={() => handleResolve(alert.id)}
-                      disabled={processingId === alert.id}
+                      disabled={
+                        processingId === alert.id ||
+                        deletingId === alert.id
+                      }
                     >
                       <CheckCircle size={15} />
 
@@ -591,6 +634,22 @@ function Incidents() {
                     </button>
 
                   )}
+
+                  <button
+                    className="alert-delete-button"
+                    onClick={() => handleDelete(alert.id)}
+                    disabled={
+                      processingId === alert.id ||
+                      deletingId === alert.id
+                    }
+                    title="Delete alert"
+                  >
+                    <Trash2 size={15} />
+
+                    {deletingId === alert.id
+                      ? "Deleting..."
+                      : "Delete"}
+                  </button>
 
                 </div>
 

@@ -72,14 +72,14 @@ public class DashboardService {
     }
 
     // ==========================================
-    // OVERALL RECENT FAILURES
+    // OVERALL RECENT CURRENT FAILURES
     // ==========================================
 
     public List<MonitoringResult> getRecentFailures() {
 
         Long userId = getValidatedUserId();
 
-        return resultRepository.findRecentFailuresByUserId(
+        return resultRepository.findCurrentFailuresByUserId(
                 userId,
                 List.of("DOWN", "TIMEOUT", "ERROR"),
                 PageRequest.of(0, 10)

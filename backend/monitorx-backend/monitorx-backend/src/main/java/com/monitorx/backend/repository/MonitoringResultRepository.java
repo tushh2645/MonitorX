@@ -50,7 +50,7 @@ public interface MonitoringResultRepository
             @Param("userId") Long userId
     );
 
-    // User-wise recent failures
+    // User-wise historical failures
     @Query("""
             SELECT m
             FROM MonitoringResult m
@@ -63,6 +63,25 @@ public interface MonitoringResultRepository
             ORDER BY m.checkedAt DESC
             """)
     List<MonitoringResult> findRecentFailuresByUserId(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            Pageable pageable
+    );
+
+    // User-wise current API failures only
+    @Query("""
+            SELECT m
+            FROM MonitoringResult m
+            WHERE m.monitoredApiId IN (
+                SELECT a.id
+                FROM MonitoredApi a
+                WHERE a.owner.id = :userId
+                AND a.status IN :statuses
+            )
+            AND m.status IN :statuses
+            ORDER BY m.checkedAt DESC
+            """)
+    List<MonitoringResult> findCurrentFailuresByUserId(
             @Param("userId") Long userId,
             @Param("statuses") List<String> statuses,
             Pageable pageable

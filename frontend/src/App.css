@@ -36,15 +36,11 @@ button {
   left: 0;
   top: 0;
   bottom: 0;
-
-  /* LEFT SIDEBAR SCROLL */
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: #334155 #0d1422;
 }
-
-/* LEFT SIDEBAR CUSTOM SCROLLBAR */
 
 .sidebar::-webkit-scrollbar {
   width: 6px;
@@ -107,13 +103,19 @@ button {
   font-weight: 700;
   letter-spacing: 1.5px;
   padding: 0 12px 14px;
+  flex-shrink: 0;
 }
+
+/* SIDEBAR MENU ALIGNMENT */
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 13px 14px;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 10px;
   color: #94a3b8;
   font-size: 13px;
   font-weight: 500;
@@ -122,6 +124,23 @@ button {
   transition: 0.2s;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+}
+
+.nav-item svg {
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  flex-shrink: 0;
+}
+
+.nav-item span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-item:hover {
@@ -135,16 +154,23 @@ button {
   box-shadow: 0 5px 15px #1d4ed840;
 }
 
+/* SIDEBAR BOTTOM */
+
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 20px;
   flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .system-status {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   background: #111e2e;
   border: 1px solid #1e3a4b;
   padding: 15px 12px;
@@ -175,6 +201,7 @@ button {
 
 .version {
   text-align: center;
+  width: 100%;
   font-size: 10px;
   color: #475569;
 }
@@ -698,6 +725,19 @@ tbody tr:hover {
 @media (max-width: 1000px) {
   .sidebar {
     width: 210px;
+    padding: 28px 12px;
+  }
+
+  .nav-item {
+    gap: 9px;
+    padding: 12px 8px;
+    font-size: 11.5px;
+  }
+
+  .nav-item svg {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
   }
 
   .main-content {
@@ -1019,7 +1059,6 @@ body,
 }
 
 @media (max-width: 650px) {
-
   .mobile-menu-button {
     display: flex;
   }
@@ -1041,17 +1080,14 @@ body,
     top: 0;
     left: 0;
     bottom: 0;
-
     width: 255px;
     height: 100vh;
-
     z-index: 1001;
-
     transform: translateX(-100%);
     transition: transform 0.3s ease;
-
     overflow-y: auto;
     overflow-x: hidden;
+    padding: 28px 18px;
   }
 
   .sidebar.mobile-open {
@@ -1083,7 +1119,6 @@ body,
   .topbar-right {
     gap: 8px;
   }
-
 }
 
 /* DASHBOARD MODE SELECTOR */

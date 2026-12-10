@@ -373,6 +373,25 @@
   background: #16653466;
 }
 
+/* DELETE ALERT BUTTON */
+
+.alert-delete-button {
+  color: #fca5a5;
+  background: #7f1d1d33;
+  border-color: #991b1b88 !important;
+}
+
+.alert-delete-button:hover:not(:disabled) {
+  color: #ffffff;
+  background: #dc2626;
+  border-color: #dc2626 !important;
+}
+
+.alert-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* EXISTING INCIDENT SUMMARY */
 
 .incident-summary {

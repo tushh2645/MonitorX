@@ -30,6 +30,14 @@ public interface ApiSchemaChangeRepository
 
     List<ApiSchemaChange> findAllByOwnerId(Long userId);
 
+    // Latest comparison changes
+    List<ApiSchemaChange>
+    findByMonitoredApiIdAndOwnerIdAndComparisonIdOrderByDetectedAtDesc(
+            Long monitoredApiId,
+            Long userId,
+            String comparisonId
+    );
+
     // Duplicate detection
     boolean existsByMonitoredApiIdAndOwnerIdAndFieldPathAndChangeTypeAndOldTypeAndNewType(
             Long apiId,
@@ -39,7 +47,7 @@ public interface ApiSchemaChangeRepository
             String oldType,
             String newType
     );
-    
+
     boolean existsByMonitoredApiIdAndOwnerIdAndComparisonIdAndFieldPathAndChangeTypeAndOldTypeAndNewType(
             Long apiId,
             Long ownerId,
