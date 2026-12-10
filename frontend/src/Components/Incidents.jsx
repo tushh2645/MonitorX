@@ -21,6 +21,36 @@ import "./Incidents.css";
 const API_URL = `${API_BASE_URL}/dashboard`;
 const ALERT_API = `${API_BASE_URL}/alerts`;
 
+// UTC to IST Date and Time Formatter
+const formatDateTime = (date) => {
+  if (!date) return "N/A";
+
+  const value = String(date);
+
+  // Treat timezone-less backend timestamps as UTC.
+  const timestamp =
+    /Z$|[+-]\d{2}:\d{2}$/.test(value)
+      ? value
+      : `${value}Z`;
+
+  const parsedDate = new Date(timestamp);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Invalid Date";
+  }
+
+  return parsedDate.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+};
+
 function Incidents() {
   const [incidents, setIncidents] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -515,9 +545,7 @@ function Incidents() {
                     <span>
                       <Clock size={14} />
 
-                      {alert.createdAt
-                        ? new Date(alert.createdAt).toLocaleString()
-                        : "N/A"}
+                      {formatDateTime(alert.createdAt)}
                     </span>
 
                     <span>
@@ -726,7 +754,7 @@ function Incidents() {
                     </td>
 
                     <td>
-                      {new Date(incident.checkedAt).toLocaleString()}
+                      {formatDateTime(incident.checkedAt)}
                     </td>
 
                   </tr>
