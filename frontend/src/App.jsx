@@ -42,6 +42,37 @@ import "./App.css";
 const API_URL = `${API_BASE_URL}/dashboard`;
 const API_BASE = API_BASE_URL;
 
+// IST DATE AND TIME FORMATTER
+const formatDateTime = (date) => {
+  if (!date) return "N/A";
+
+  const value = String(date);
+
+  // Backend timestamp without timezone is treated as UTC.
+  // Existing timezone information is preserved.
+  const timestamp =
+    /Z$|[+-]\d{2}:\d{2}$/.test(value)
+      ? value
+      : `${value}Z`;
+
+  const parsedDate = new Date(timestamp);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Invalid Date";
+  }
+
+  return parsedDate.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+};
+
 function getRiskLevel(score) {
   if (score >= 75) return "CRITICAL";
   if (score >= 50) return "HIGH";
@@ -1520,9 +1551,7 @@ function App() {
                               </td>
 
                               <td>
-                                {new Date(
-                                  failure.checkedAt
-                                ).toLocaleString()}
+                                {formatDateTime(failure.checkedAt)}
                               </td>
 
                             </tr>

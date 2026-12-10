@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.*;
 
 import com.monitorx.backend.entity.SystemAlert;
 import com.monitorx.backend.service.SystemAlertService;
+import org.springframework.validation.annotation.Validated;
 
 @RestController
 @RequestMapping("/api/alerts")
+@Validated
 public class SystemAlertController {
 
     private final SystemAlertService alertService;

@@ -7,11 +7,9 @@ import org.springframework.web.bind.annotation.*;
 
 import com.monitorx.backend.entity.ApiSchemaChange;
 import com.monitorx.backend.entity.ApiSchemaSnapshot;
-
 import com.monitorx.backend.repository.ApiSchemaChangeRepository;
 import com.monitorx.backend.repository.ApiSchemaSnapshotRepository;
 import com.monitorx.backend.repository.MonitoredApiRepository;
-
 import com.monitorx.backend.service.ApiSchemaService;
 import com.monitorx.backend.service.CurrentUserService;
 
@@ -19,7 +17,6 @@ import jakarta.validation.constraints.Positive;
 
 @RestController
 @RequestMapping("/api/schema")
-@CrossOrigin(origins = "http://localhost:5173")
 public class ApiSchemaController {
 
     private final ApiSchemaService schemaService;

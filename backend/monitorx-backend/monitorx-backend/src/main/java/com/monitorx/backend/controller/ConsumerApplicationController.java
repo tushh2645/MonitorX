@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.validation.annotation.Validated;
 
 import com.monitorx.backend.entity.ConsumerApplication;
 import com.monitorx.backend.service.ConsumerApplicationService;
@@ -15,7 +16,8 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/consumers")
-@CrossOrigin(origins = "http://localhost:5173")
+@Validated
+
 public class ConsumerApplicationController {
 
     private final ConsumerApplicationService service;

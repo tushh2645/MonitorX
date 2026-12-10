@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Positive;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 
 import com.monitorx.backend.repository.ImpactAnalysisRepository;
 import com.monitorx.backend.repository.MonitoredApiRepository;
@@ -14,6 +15,7 @@ import com.monitorx.backend.service.ImpactAnalysisService;
 
 @RestController
 @RequestMapping("/api/impact")
+@Validated
 public class ImpactAnalysisController {
 
     private final ImpactAnalysisService impactService;

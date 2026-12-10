@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.validation.annotation.Validated;
 
 import com.monitorx.backend.dto.MonitoredApiRequest;
 import com.monitorx.backend.entity.MonitoredApi;
@@ -15,7 +16,7 @@ import jakarta.validation.constraints.Positive;
 
 @RestController
 @RequestMapping("/api/monitored")
-@CrossOrigin(origins = "http://localhost:5173")
+@Validated
 public class MonitoredApiController {
 
     private final MonitoredApiService service;

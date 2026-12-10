@@ -154,6 +154,13 @@ function Analytics() {
     }
   };
 
+  // CHART AXIS TEXT STYLING
+  const axisTickStyle = {
+    fill: "#e5e7eb",
+    fontSize: 12,
+    fontWeight: 500,
+  };
+
   return (
     <div className="analytics-page">
 
@@ -283,12 +290,14 @@ function Analytics() {
                   <XAxis
                     dataKey="name"
                     stroke="#9ca3af"
-                    tick={{ fontSize: 11 }}
+                    tick={axisTickStyle}
+                    tickLine={{ stroke: "#9ca3af" }}
                   />
 
                   <YAxis
                     stroke="#9ca3af"
-                    tick={{ fontSize: 11 }}
+                    tick={axisTickStyle}
+                    tickLine={{ stroke: "#9ca3af" }}
                     label={{
                       value: "Milliseconds",
                       angle: -90,
@@ -304,6 +313,8 @@ function Analytics() {
                       borderRadius: "8px",
                       color: "#fff",
                     }}
+                    labelStyle={{ color: "#fff" }}
+                    itemStyle={{ color: "#fff" }}
                   />
 
                   <Line
@@ -343,7 +354,7 @@ function Analytics() {
                     label
                   >
 
-                    {statusData.map((entry, index) => (
+                    {statusData.map((entry) => (
                       <Cell
                         key={entry.name}
                         fill={COLORS[
@@ -363,9 +374,17 @@ function Analytics() {
                       borderRadius: "8px",
                       color: "#fff",
                     }}
+                    labelStyle={{ color: "#fff" }}
+                    itemStyle={{ color: "#fff" }}
                   />
 
-                  <Legend />
+                  <Legend
+                    formatter={(value) => (
+                      <span style={{ color: "#e5e7eb" }}>
+                        {value}
+                      </span>
+                    )}
+                  />
 
                 </PieChart>
 
@@ -394,10 +413,14 @@ function Analytics() {
                 <XAxis
                   dataKey="name"
                   stroke="#9ca3af"
+                  tick={axisTickStyle}
+                  tickLine={{ stroke: "#9ca3af" }}
                 />
 
                 <YAxis
                   stroke="#9ca3af"
+                  tick={axisTickStyle}
+                  tickLine={{ stroke: "#9ca3af" }}
                 />
 
                 <Tooltip
@@ -407,6 +430,8 @@ function Analytics() {
                     borderRadius: "8px",
                     color: "#fff",
                   }}
+                  labelStyle={{ color: "#fff" }}
+                  itemStyle={{ color: "#fff" }}
                 />
 
                 <Bar
