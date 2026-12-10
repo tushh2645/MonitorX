@@ -28,7 +28,7 @@ public class ApiSchemaSnapshot {
     @Column(columnDefinition = "LONGTEXT")
     private String schemaJson;
 
-    @Column(length = 36)
+    @Column(name = "comparison_id", length = 36)
     private String comparisonId;
 
     private LocalDateTime capturedAt;
