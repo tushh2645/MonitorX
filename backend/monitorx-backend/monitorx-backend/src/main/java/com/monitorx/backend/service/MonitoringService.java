@@ -13,10 +13,8 @@ import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuil
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.core5.util.Timeout;
+
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import com.monitorx.backend.security.SafeDnsResolver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,10 +22,14 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import com.monitorx.backend.security.SafeDnsResolver;
 import com.monitorx.backend.entity.MonitoredApi;
 import com.monitorx.backend.entity.MonitoringResult;
 import com.monitorx.backend.repository.MonitoredApiRepository;
 import com.monitorx.backend.repository.MonitoringResultRepository;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class MonitoringService {
@@ -173,11 +175,25 @@ public class MonitoringService {
 
                 result.setResponseCode(statusCode);
 
+                // HTTP response classification
                 if (statusCode >= 200 && statusCode < 300) {
+
                     result.setStatus("UP");
-                } else {
+
+                } else if (statusCode == 503) {
+
                     result.setStatus("DOWN");
+
+                } else {
+
+                    result.setStatus("ERROR");
                 }
+
+                logger.info(
+                        "API monitoring completed. API ID: {}, HTTP Status: {}, MonitorX Status: {}",
+                        api.getId(),
+                        statusCode,
+                        result.getStatus());
             }
 
             result.setResponseTime(
