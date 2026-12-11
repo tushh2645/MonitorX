@@ -1,5 +1,6 @@
 package com.monitorx.backend.service;
 
+import java.net.URI;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.util.List;
@@ -40,11 +41,6 @@ public class MonitoringService {
     private static final Set<String> ALLOWED_METHODS = Set.of(
             "GET", "POST", "PUT", "PATCH", "DELETE"
     );
-
-    private static final Long SCHEMA_DEMO_API_ID = 4L;
-
-    private static final String SCHEMA_DEMO_URL =
-            "http://localhost:8080/api/demo/schema/v2";
 
     private final MonitoredApiRepository apiRepository;
     private final MonitoringResultRepository resultRepository;
@@ -92,64 +88,51 @@ public class MonitoringService {
                 .build();
     }
 
-    // Internal monitoring - used by scheduler
     public MonitoringResult checkApi(Long apiId) {
 
         MonitoredApi api = apiRepository.findById(apiId)
-                .orElseThrow(() ->
-                        new RuntimeException("API not found"));
+                .orElseThrow(() -> new RuntimeException("API not found"));
 
         return performMonitoring(api);
     }
 
-    // Manual monitoring - current user's API only
     public MonitoringResult checkApiForCurrentUser(Long apiId) {
 
-        MonitoredApi api =
-                monitoredApiService.getApiByIdForCurrentUser(apiId);
+        MonitoredApi api = monitoredApiService.getApiByIdForCurrentUser(apiId);
 
         if (api == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "API not found."
-            );
+                    HttpStatus.NOT_FOUND, "API not found.");
         }
 
         return performMonitoring(api);
     }
 
-    // Common monitoring logic
     private MonitoringResult performMonitoring(MonitoredApi api) {
 
         String previousStatus = api.getStatus();
 
         MonitoringResult result = new MonitoringResult();
+
         result.setMonitoredApiId(api.getId());
 
         long startTime = System.currentTimeMillis();
 
         try {
 
-            if (api.getMethod() == null
-                    || api.getMethod().isBlank()) {
-
-                throw new IllegalArgumentException(
-                        "HTTP method is required.");
+            if (api.getMethod() == null || api.getMethod().isBlank()) {
+                throw new IllegalArgumentException("HTTP method is required.");
             }
 
-            String methodName = api.getMethod()
-                    .toUpperCase(Locale.ROOT);
+            String methodName = api.getMethod().toUpperCase(Locale.ROOT);
 
             if (!ALLOWED_METHODS.contains(methodName)) {
-
-                throw new IllegalArgumentException(
-                        "Unsupported HTTP method.");
+                throw new IllegalArgumentException("Unsupported HTTP method.");
             }
 
             if (isInternalSchemaDemo(api)) {
 
                 if (!"GET".equals(methodName)) {
-
                     throw new IllegalArgumentException(
                             "Schema Demo supports GET requests only.");
                 }
@@ -175,17 +158,11 @@ public class MonitoringService {
 
                 result.setResponseCode(statusCode);
 
-                // HTTP response classification
                 if (statusCode >= 200 && statusCode < 300) {
-
                     result.setStatus("UP");
-
                 } else if (statusCode == 503) {
-
                     result.setStatus("DOWN");
-
                 } else {
-
                     result.setStatus("ERROR");
                 }
 
@@ -207,7 +184,6 @@ public class MonitoringService {
             result.setResponseCode(null);
 
             if (isTimeout(e)) {
-
                 result.setStatus("TIMEOUT");
 
                 logger.warn(
@@ -216,7 +192,6 @@ public class MonitoringService {
                         e.getMessage());
 
             } else {
-
                 result.setStatus("ERROR");
 
                 logger.error(
@@ -242,24 +217,53 @@ public class MonitoringService {
         String currentStatus = result.getStatus();
 
         api.setStatus(currentStatus);
+
         apiRepository.save(api);
 
         generateAutomaticAlerts(
                 api,
                 previousStatus,
-                currentStatus
-        );
+                currentStatus);
 
         return resultRepository.save(result);
     }
 
     private boolean isInternalSchemaDemo(MonitoredApi api) {
 
-        return SCHEMA_DEMO_API_ID.equals(api.getId())
-                && SCHEMA_DEMO_URL.equals(api.getUrl());
+        if (api.getUrl() == null) {
+            return false;
+        }
+
+        try {
+
+            URI uri = URI.create(api.getUrl());
+
+            String host = uri.getHost();
+            String path = uri.getPath();
+            String scheme = uri.getScheme();
+
+            boolean localHost =
+                    "http".equalsIgnoreCase(scheme)
+                    && ("localhost".equalsIgnoreCase(host)
+                    || "127.0.0.1".equals(host));
+
+            boolean productionHost =
+                    "https".equalsIgnoreCase(scheme)
+                    && "monitorx-backend.onrender.com"
+                            .equalsIgnoreCase(host);
+
+            boolean schemaPath =
+                    "/api/demo/schema/v1".equals(path)
+                    || "/api/demo/schema/v2".equals(path)
+                    || "/api/demo/schema/current".equals(path);
+
+            return (localHost || productionHost) && schemaPath;
+
+        } catch (Exception e) {
+            return false;
+        }
     }
 
-    // User-wise monitoring history
     public List<MonitoringResult> getHistoryForCurrentUser(Long apiId) {
 
         MonitoredApi api =
@@ -267,15 +271,12 @@ public class MonitoringService {
 
         if (api == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "API not found."
-            );
+                    HttpStatus.NOT_FOUND, "API not found.");
         }
 
         return resultRepository.findByMonitoredApiId(api.getId());
     }
 
-    // Internal history method
     public List<MonitoringResult> getHistory(Long apiId) {
 
         return resultRepository.findByMonitoredApiId(apiId);
@@ -296,8 +297,7 @@ public class MonitoringService {
                     "API_DOWN",
                     "CRITICAL",
                     "API " + api.getName()
-                            + " is DOWN. Please investigate immediately."
-            );
+                            + " is DOWN. Please investigate immediately.");
 
         } else if ("TIMEOUT".equals(currentStatus)
                 && !"TIMEOUT".equals(previousStatus)) {
@@ -307,8 +307,7 @@ public class MonitoringService {
                     "API_TIMEOUT",
                     "HIGH",
                     "API " + api.getName()
-                            + " is responding slowly or timed out."
-            );
+                            + " is responding slowly or timed out.");
 
         } else if ("ERROR".equals(currentStatus)
                 && !"ERROR".equals(previousStatus)) {
@@ -318,8 +317,7 @@ public class MonitoringService {
                     "API_ERROR",
                     "HIGH",
                     "API " + api.getName()
-                            + " encountered a connection or monitoring error."
-            );
+                            + " encountered a connection or monitoring error.");
 
         } else if ("UP".equals(currentStatus)
                 && ("DOWN".equals(previousStatus)
@@ -333,8 +331,7 @@ public class MonitoringService {
                     "API_RECOVERED",
                     "LOW",
                     "API " + api.getName()
-                            + " has recovered and is now UP."
-            );
+                            + " has recovered and is now UP.");
         }
     }
 
@@ -346,7 +343,6 @@ public class MonitoringService {
 
             if (cause instanceof SocketTimeoutException
                     || cause instanceof HttpTimeoutException) {
-
                 return true;
             }
 
@@ -355,7 +351,6 @@ public class MonitoringService {
 
             if (className.contains("TimeoutException")
                     || className.contains("Timeout")) {
-
                 return true;
             }
 

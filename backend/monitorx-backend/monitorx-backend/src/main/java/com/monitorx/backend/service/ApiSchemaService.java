@@ -48,8 +48,6 @@ public class ApiSchemaService {
     private static final int MAX_SCHEMA_FIELDS = 10000;
     private static final int MAX_JSON_NODES = 50000;
 
-    private static final Long SCHEMA_DEMO_API_ID = 4L;
-
     private final MonitoredApiRepository apiRepository;
     private final ApiSchemaSnapshotRepository snapshotRepository;
     private final ApiSchemaChangeRepository changeRepository;
@@ -131,17 +129,8 @@ public class ApiSchemaService {
 
         JsonNode response;
 
-        // Internal schema demo - controlled V1/V2 switching
-        if (SCHEMA_DEMO_API_ID.equals(apiId)) {
-
-            String expectedUrl =
-                    "http://localhost:8080/api/demo/schema/v2";
-
-            if (!expectedUrl.equalsIgnoreCase(api.getUrl())) {
-                throw new IllegalArgumentException(
-                        "Invalid Schema Demo API configuration."
-                );
-            }
+        // Internal Schema Demo - Localhost and Render support
+        if (isSchemaDemoApi(api)) {
 
             response = objectMapper.valueToTree(
                     schemaDemoVersionService.getCurrentSchema()
@@ -265,7 +254,7 @@ public class ApiSchemaService {
             snapshot.setSchemaJson(schemaJson);
             snapshot.setOwner(owner);
 
-            // Important: Save comparison ID with snapshot
+            // Save comparison ID with snapshot
             snapshot.setComparisonId(comparisonId);
 
             snapshotRepository.save(snapshot);
@@ -304,6 +293,53 @@ public class ApiSchemaService {
             throw new RuntimeException(
                     "Schema processing failed: " + e.getMessage(), e
             );
+        }
+    }
+
+    /*
+     * Identify internal Schema Demo API.
+     * Supports Localhost and MonitorX Render deployment.
+     */
+    private boolean isSchemaDemoApi(MonitoredApi api) {
+
+        if (api.getUrl() == null) {
+            return false;
+        }
+
+        try {
+
+            java.net.URI uri =
+                    java.net.URI.create(api.getUrl());
+
+            String host = uri.getHost();
+            String path = uri.getPath();
+            String scheme = uri.getScheme();
+
+            boolean localHost =
+                    "http".equalsIgnoreCase(scheme)
+                    && ("localhost".equalsIgnoreCase(host)
+                    || "127.0.0.1".equals(host));
+
+            boolean productionHost =
+                    "https".equalsIgnoreCase(scheme)
+                    && "monitorx-backend.onrender.com"
+                            .equalsIgnoreCase(host);
+
+            boolean schemaPath =
+                    "/api/demo/schema/v1".equals(path)
+                    || "/api/demo/schema/v2".equals(path)
+                    || "/api/demo/schema/current".equals(path);
+
+            return (localHost || productionHost) && schemaPath;
+
+        } catch (Exception e) {
+
+            logger.warn(
+                    "Unable to identify Schema Demo URL: {}",
+                    api.getUrl()
+            );
+
+            return false;
         }
     }
 
