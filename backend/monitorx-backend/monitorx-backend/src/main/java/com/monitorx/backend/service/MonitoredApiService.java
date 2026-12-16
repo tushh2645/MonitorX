@@ -32,6 +32,7 @@ public class MonitoredApiService {
     }
 
     // Save API with current logged-in user as owner
+    @Transactional
     public MonitoredApi addApi(MonitoredApi api) {
 
         validateApiUrl(api.getUrl());
@@ -44,6 +45,9 @@ public class MonitoredApiService {
 
         // Never trust owner information sent by frontend
         api.setOwner(owner);
+
+        // New API should never be deleted
+        api.setDeleted(false);
 
         return repository.save(api);
     }
@@ -197,7 +201,8 @@ public class MonitoredApiService {
         return false;
     }
 
-    // Get all APIs belonging to current logged-in user
+    // Get all active APIs belonging to current logged-in user
+    @Transactional(readOnly = true)
     public List<MonitoredApi> getAllApisForCurrentUser() {
 
         Long userId = currentUserService.getCurrentUserId();
@@ -206,6 +211,7 @@ public class MonitoredApiService {
     }
 
     // Get API only if it belongs to current logged-in user
+    @Transactional(readOnly = true)
     public MonitoredApi getApiByIdForCurrentUser(Long id) {
 
         Long userId = currentUserService.getCurrentUserId();
@@ -214,7 +220,7 @@ public class MonitoredApiService {
                 .orElse(null);
     }
 
-    // Delete only current user's API
+    // Soft Delete only current user's API
     @Transactional
     public void deleteApiForCurrentUser(Long id) {
 
@@ -225,21 +231,33 @@ public class MonitoredApiService {
                         new IllegalArgumentException(
                                 "API not found or access denied."));
 
+        // Soft delete instead of permanent delete
         repository.delete(api);
     }
 
     // Internal method: used by scheduler and backend services
+    // @SQLRestriction automatically excludes deleted APIs
+    @Transactional(readOnly = true)
     public List<MonitoredApi> getAllApis() {
+
         return repository.findAll();
     }
 
     // Internal method: used by monitoring and schema services
+    @Transactional(readOnly = true)
     public MonitoredApi getApiById(Long id) {
+
         return repository.findById(id).orElse(null);
     }
 
-    // Internal delete method for trusted backend operations
+    // Internal soft delete method
+    @Transactional
     public void deleteApi(Long id) {
-        repository.deleteById(id);
+
+        MonitoredApi api = repository.findById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("API not found."));
+
+        repository.delete(api);
     }
 }

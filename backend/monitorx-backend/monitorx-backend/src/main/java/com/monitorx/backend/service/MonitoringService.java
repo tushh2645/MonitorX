@@ -19,6 +19,7 @@ import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -88,27 +89,49 @@ public class MonitoringService {
                 .build();
     }
 
+    // Monitor API internally
+    @Transactional
     public MonitoringResult checkApi(Long apiId) {
 
         MonitoredApi api = apiRepository.findById(apiId)
-                .orElseThrow(() -> new RuntimeException("API not found"));
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "API not found or has been deleted."));
 
-        return performMonitoring(api);
-    }
-
-    public MonitoringResult checkApiForCurrentUser(Long apiId) {
-
-        MonitoredApi api = monitoredApiService.getApiByIdForCurrentUser(apiId);
-
-        if (api == null) {
+        if (api.isDeleted()) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "API not found.");
+                    HttpStatus.NOT_FOUND,
+                    "API has been deleted.");
         }
 
         return performMonitoring(api);
     }
 
+    // Monitor API belonging to current logged-in user
+    @Transactional
+    public MonitoringResult checkApiForCurrentUser(Long apiId) {
+
+        MonitoredApi api =
+                monitoredApiService.getApiByIdForCurrentUser(apiId);
+
+        if (api == null || api.isDeleted()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "API not found.");
+        }
+
+        return performMonitoring(api);
+    }
+
+    // Perform actual API monitoring
     private MonitoringResult performMonitoring(MonitoredApi api) {
+
+        if (api.isDeleted()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Deleted APIs cannot be monitored.");
+        }
 
         String previousStatus = api.getStatus();
 
@@ -121,13 +144,16 @@ public class MonitoringService {
         try {
 
             if (api.getMethod() == null || api.getMethod().isBlank()) {
-                throw new IllegalArgumentException("HTTP method is required.");
+                throw new IllegalArgumentException(
+                        "HTTP method is required.");
             }
 
-            String methodName = api.getMethod().toUpperCase(Locale.ROOT);
+            String methodName =
+                    api.getMethod().toUpperCase(Locale.ROOT);
 
             if (!ALLOWED_METHODS.contains(methodName)) {
-                throw new IllegalArgumentException("Unsupported HTTP method.");
+                throw new IllegalArgumentException(
+                        "Unsupported HTTP method.");
             }
 
             if (isInternalSchemaDemo(api)) {
@@ -184,6 +210,7 @@ public class MonitoringService {
             result.setResponseCode(null);
 
             if (isTimeout(e)) {
+
                 result.setStatus("TIMEOUT");
 
                 logger.warn(
@@ -192,6 +219,7 @@ public class MonitoringService {
                         e.getMessage());
 
             } else {
+
                 result.setStatus("ERROR");
 
                 logger.error(
@@ -228,6 +256,7 @@ public class MonitoringService {
         return resultRepository.save(result);
     }
 
+    // Identify internal MonitorX Schema Demo API
     private boolean isInternalSchemaDemo(MonitoredApi api) {
 
         if (api.getUrl() == null) {
@@ -264,6 +293,8 @@ public class MonitoringService {
         }
     }
 
+    // Get monitoring history for current user's API
+    @Transactional(readOnly = true)
     public List<MonitoringResult> getHistoryForCurrentUser(Long apiId) {
 
         MonitoredApi api =
@@ -271,17 +302,21 @@ public class MonitoringService {
 
         if (api == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "API not found.");
+                    HttpStatus.NOT_FOUND,
+                    "API not found.");
         }
 
         return resultRepository.findByMonitoredApiId(api.getId());
     }
 
+    // Internal history lookup
+    @Transactional(readOnly = true)
     public List<MonitoringResult> getHistory(Long apiId) {
 
         return resultRepository.findByMonitoredApiId(apiId);
     }
 
+    // Generate automatic alerts on status transitions
     private void generateAutomaticAlerts(
             MonitoredApi api,
             String previousStatus,
@@ -335,6 +370,7 @@ public class MonitoringService {
         }
     }
 
+    // Detect timeout exceptions
     private boolean isTimeout(Throwable exception) {
 
         Throwable cause = exception;

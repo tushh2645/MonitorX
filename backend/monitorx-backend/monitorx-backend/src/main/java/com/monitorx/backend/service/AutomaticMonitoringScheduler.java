@@ -1,7 +1,6 @@
 package com.monitorx.backend.service;
 
 import java.util.List;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,9 +18,6 @@ public class AutomaticMonitoringScheduler {
     private static final Logger logger =
             LoggerFactory.getLogger(AutomaticMonitoringScheduler.class);
 
-    // Only these APIs will be monitored
-    private static final Set<Long> ENABLED_API_IDS = Set.of(2L, 4L);
-
     private final MonitoredApiRepository apiRepository;
     private final MonitoringService monitoringService;
 
@@ -33,57 +29,88 @@ public class AutomaticMonitoringScheduler {
         this.monitoringService = monitoringService;
     }
 
+    // Automatically monitor APIs every 60 seconds
     @Scheduled(fixedRate = 60000)
     public void monitorAllApis() {
 
-        List<MonitoredApi> apis = apiRepository.findAllWithOwner();
-
         logger.info("========== MONITORX SCHEDULER STARTED ==========");
-        logger.info("Total APIs Found: {}", apis.size());
 
-        for (MonitoredApi api : apis) {
+        try {
 
-            try {
+            // @SQLRestriction automatically excludes deleted APIs
+            List<MonitoredApi> apis = apiRepository.findAllWithOwner();
 
-                if (!ENABLED_API_IDS.contains(api.getId())) {
+            logger.info("Active APIs Found: {}", apis.size());
+
+            int successCount = 0;
+            int failedCount = 0;
+            int skippedCount = 0;
+
+            for (MonitoredApi api : apis) {
+
+                try {
+
+                    // Additional safety check
+                    if (api.isDeleted()) {
+
+                        logger.info(
+                                "Skipping Deleted API: {} | ID: {}",
+                                api.getName(),
+                                api.getId());
+
+                        skippedCount++;
+                        continue;
+                    }
+
+                    if (api.getOwner() == null
+                            || api.getOwner().getEmail() == null
+                            || api.getOwner().getEmail().isBlank()) {
+
+                        logger.warn(
+                                "Skipping API ID {}: Owner email unavailable.",
+                                api.getId());
+
+                        skippedCount++;
+                        continue;
+                    }
 
                     logger.info(
-                            "Skipping API: {} | ID: {}",
+                            "Checking API: {} | ID: {} | URL: {}",
+                            api.getName(),
+                            api.getId(),
+                            api.getUrl());
+
+                    monitoringService.checkApi(api.getId());
+
+                    successCount++;
+
+                    logger.info(
+                            "Successfully Monitored: {} | ID: {}",
                             api.getName(),
                             api.getId());
 
-                    continue;
+                } catch (Exception e) {
+
+                    failedCount++;
+
+                    logger.error(
+                            "Monitoring Failed: {} | ID: {}",
+                            api.getName(),
+                            api.getId(),
+                            e);
                 }
-
-                if (api.getOwner() == null
-                        || api.getOwner().getEmail() == null) {
-
-                    logger.warn(
-                            "Skipping API ID {}: Owner email unavailable.",
-                            api.getId());
-
-                    continue;
-                }
-
-                logger.info(
-                        "Checking API: {} | ID: {} | URL: {}",
-                        api.getName(),
-                        api.getId(),
-                        api.getUrl());
-
-                monitoringService.checkApi(api.getId());
-
-                logger.info(
-                        "Successfully Monitored: {}",
-                        api.getName());
-
-            } catch (Exception e) {
-
-                logger.error(
-                        "Monitoring Failed: {}",
-                        api.getName(),
-                        e);
             }
+
+            logger.info(
+                    "Scheduler Summary | Total: {} | Successful: {} | Failed: {} | Skipped: {}",
+                    apis.size(),
+                    successCount,
+                    failedCount,
+                    skippedCount);
+
+        } catch (Exception e) {
+
+            logger.error("MonitorX Scheduler execution failed.", e);
         }
 
         logger.info("========== MONITORX SCHEDULER COMPLETED ==========");

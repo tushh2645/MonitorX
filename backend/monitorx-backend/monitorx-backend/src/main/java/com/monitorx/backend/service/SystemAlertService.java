@@ -2,7 +2,6 @@ package com.monitorx.backend.service;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +18,6 @@ public class SystemAlertService {
     private final MonitoredApiRepository apiRepository;
     private final CurrentUserService currentUserService;
     private final EmailNotificationService emailService;
-
-    @Value("${monitorx.alert.email:}")
-    private String configuredAlertEmail;
 
     public SystemAlertService(
             SystemAlertRepository alertRepository,
@@ -51,8 +47,7 @@ public class SystemAlertService {
 
         MonitoredApi api = apiRepository.findById(apiId)
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "API not found: " + apiId));
+                        new RuntimeException("API not found: " + apiId));
 
         AppUser owner = api.getOwner();
 
@@ -155,7 +150,7 @@ public class SystemAlertService {
         }
     }
 
-    // Send alert email
+    // Send email to the actual API owner
     private void sendAlertEmail(SystemAlert alert) {
 
         AppUser owner = alert.getOwner();
@@ -166,20 +161,12 @@ public class SystemAlertService {
             return;
         }
 
-        String recipientEmail;
-
-        if (configuredAlertEmail != null
-                && !configuredAlertEmail.isBlank()) {
-
-            recipientEmail = configuredAlertEmail.trim();
-
-        } else {
-            recipientEmail = owner.getEmail();
-        }
+        // Always use the registered email of the API owner
+        String recipientEmail = owner.getEmail();
 
         if (recipientEmail == null || recipientEmail.isBlank()) {
             System.out.println(
-                    "Alert email skipped: Recipient email unavailable.");
+                    "Alert email skipped: Owner email unavailable.");
             return;
         }
 
@@ -209,17 +196,20 @@ public class SystemAlertService {
                     + "MonitorX Team";
 
             emailService.sendEmail(
-                    recipientEmail,
+                    recipientEmail.trim(),
                     subject,
                     emailMessage);
 
             System.out.println(
-                    "ALERT EMAIL SENT SUCCESSFULLY");
+                    "ALERT EMAIL SENT SUCCESSFULLY TO API OWNER.");
 
         } catch (Exception e) {
 
             System.err.println(
-                    "ALERT EMAIL FAILED: " + e.getMessage());
+                    "ALERT EMAIL FAILED FOR OWNER ID: "
+                    + owner.getId());
+
+            System.err.println(e.getMessage());
         }
     }
 
@@ -300,8 +290,7 @@ public class SystemAlertService {
 
         MonitoredApi api = apiRepository.findById(apiId)
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "API not found: " + apiId));
+                        new RuntimeException("API not found: " + apiId));
 
         AppUser owner = api.getOwner();
 
