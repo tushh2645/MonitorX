@@ -301,13 +301,19 @@ The main objective of MonitorX is to provide developers with a centralized platf
 
 It aims to help development teams detect API issues early, understand potential risks, and maintain reliable API integrations.
 
-## 👨‍💻 Author
+👨‍💻 Project Contributors
 
-**Tushar Kumbhar**
+1. Tushar Kumbhar
 
-B.Tech – Computer Science and Engineering
+GitHub: @tushh2645
 
-GitHub: https://github.com/tushh2645
+2. Mahesh Mohite
+
+GitHub: @maheshmohite96
+
+3. Yash Nangare
+
+GitHub: @Yash341637
 
 ---
 
