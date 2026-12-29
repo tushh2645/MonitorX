@@ -5,7 +5,7 @@
 MonitorX is an intelligent API monitoring platform designed to monitor API health, detect performance issues, identify schema changes, analyze breaking changes, and understand their impact on dependent applications using AI-powered insights.
 
 ## 🌐 Live Demo
-
+- **Live Application (Full Project)**: https://monitorx-5id.pages.dev/
 - **Frontend:** https://monitorx-5id.pages.dev/
 - **Backend:** https://monitorx-backend.onrender.com/
 - **Backend Status:** https://monitorx-backend.onrender.com/api/status
